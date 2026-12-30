@@ -265,7 +265,7 @@ dialog.gallery[open]{display:flex;flex-direction:column}
       <div id="waves" aria-hidden="true"></div>
       <span class="vline"></span>
       <button id="mute" aria-label="静音" title="静音"><i data-icon="speaker"></i></button>
-      <input id="level" type="range" min="0" max="100" value="65" aria-label="总音量">
+      <input id="level" type="range" min="0" max="100" value="40" aria-label="总音量">
     </div>
   </section>
   <section id="destinations" aria-label="切换工作地点">
@@ -795,7 +795,7 @@ function shiftLevel(m,i){
 // One audio clock across all rooms. Continuous sources run as equal-power
 // spliced loops. The separate event queues stay well ahead of a hidden tab.
 const sound=(()=>{
- let ctx,master,limit,gate,room,audition,request=0,on=false,volume=.65;
+ let ctx,master,limit,gate,room,audition,request=0,on=false,volume=.4;
  const buffers={},pending={},loops={};
  let nextRoomPreview=0,nextRoomAuto;
  const sources={
@@ -1184,6 +1184,7 @@ const sound=(()=>{
   if(date){gate.gain.setValueAtTime(1,now+Math.max(0,remaining-7));gate.gain.linearRampToValueAtTime(0,now+Math.max(0,remaining))}
  }
  return {change,stop,refresh,until,listenRoom,endAudition,set(v){volume=v;if(ctx)ramp(master.gain,v,.035)},
+  async resume(){init();await ctx.resume()},
   preview(i){if(on&&room&&!(room.layers[i].key in beds))action(room.layers[i],ctx.currentTime+.04,false)},
   get current(){return room},get active(){return on},get context(){return ctx}};
 })();
@@ -1466,7 +1467,7 @@ function master(){
  paintSlider(s);if(quiet)s.style.setProperty('--v','0%');
 }
 $('mute').onclick=()=>{
- if(+$('level').value===0){$('level').value=65;muted=false}else muted=!muted;
+ if(+$('level').value===0){$('level').value=$('level').defaultValue;muted=false}else muted=!muted;
  master();
 };
 $('level').oninput=()=>{muted=false;master()};
@@ -1587,6 +1588,14 @@ document.addEventListener('keydown',e=>{
  }else if(!e.target.closest('input,button')&&['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1);
 });
 drawPlace();master();playing();
+// A blocked resume can stay pending. Keep Play usable and let a manual action win.
+function autoplay(){
+ if(token===0)start();
+}
+document.addEventListener('click',autoplay,{once:true});
+sound.resume().then(autoplay).catch(e=>{
+ if(e.name!=='NotAllowedError')console.error(e);
+});
 
 </script>
 </body></html>
